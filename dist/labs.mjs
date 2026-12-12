@@ -83,6 +83,8 @@ const labs={
     controls:[range('leak','Share of re-used examples (%)',0,80,5,20),range('n','Cases in the clean test',20,500,20,40)],
     run:v=>{const z=evaluation(v.leak/100,v.n);return [['Expected score on the mixed test',pct(z.measured)],['Score on the clean test',pct(z.clean.p)],['95% CI for the clean test',pct(z.clean.lo)+' – '+pct(z.clean.hi)],['Expected inflation',fmt(z.delta*100)+' percentage points']]}},
 };
+export const labDefinitions=labs;
+
 export function mountLabs(root=document,{read=(_,fallback)=>fallback,write=()=>{}}={}){
   const element=(tag,cls,label)=>{const e=root.ownerDocument?.createElement(tag)??root.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e};
   for(const node of root.querySelectorAll('[data-lab]')){

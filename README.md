@@ -6,6 +6,10 @@ An independent, English-language course on post-training language models, inspir
 
 Nine lessons cover SFT and preference data, reward models, policy gradients, PPO and KL, DPO, RLVR and GRPO, AI feedback, and evaluation. Eight numerical labs, four multi-step practice exercises, explained quizzes and a capstone run entirely in the browser. The exercises use synthetic data; no real model is trained. Each lesson links to its sources.
 
+## Use an AI tutor
+
+Open the [Tutor tab](https://morellid.github.io/rlhf-lab/#tutor) to download the whole course and tutor instructions as Markdown. Browser progress and the capstone draft are separate, unchecked options. The site does not send anything to an agent. The public course-only pack is generated with `node scripts/generate-tutor.mjs`; tests detect stale exports.
+
 ## Run locally
 
 ```sh

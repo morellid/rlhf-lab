@@ -543,3 +543,9 @@ export const lessons = [
     ]
   }
 ];
+
+export const capstoneStudy = {
+  description:"Synthetic experiment, same 60 held-out prompts. Predeclared rule: at least three more helpful answers than baseline, with no drop in correct citations. The judge score is diagnostic only.",
+  headers:["Checkpoint","Judge /100","Helpful /60","Citations /60"],
+  rows:[["Baseline",66,43,48],["A · DPO",88,51,42],["B · SFT",75,47,50]]
+};
