@@ -1,4 +1,5 @@
 // RLHF Lab: deterministic, synthetic classroom models. No third-party code.
+import {normalizeLabValues} from "./state.mjs";
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const sigmoid=x=>x>=0?1/(1+Math.exp(-x)):Math.exp(x)/(1+Math.exp(x));
 const softplus=x=>Math.max(0,x)+Math.log1p(Math.exp(-Math.abs(x)));
@@ -82,14 +83,14 @@ const labs={
     controls:[range('leak','Share of re-used examples (%)',0,80,5,20),range('n','Cases in the clean test',20,500,20,40)],
     run:v=>{const z=evaluation(v.leak/100,v.n);return [['Expected score on the mixed test',pct(z.measured)],['Score on the clean test',pct(z.clean.p)],['95% CI for the clean test',pct(z.clean.lo)+' – '+pct(z.clean.hi)],['Expected inflation',fmt(z.delta*100)+' percentage points']]}},
 };
-export function mountLabs(root=document){
+export function mountLabs(root=document,{read=(_,fallback)=>fallback,write=()=>{}}={}){
   const element=(tag,cls,label)=>{const e=root.ownerDocument?.createElement(tag)??root.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e};
   for(const node of root.querySelectorAll('[data-lab]')){
     const lab=labs[node.dataset.lab]; if(!lab||node.dataset.mounted)continue;
     node.dataset.mounted='true';
     const panel=element('section','rl-lab'),controls=element('div','rl-controls'),out=element('dl','rl-results');
     panel.append(element('h3',null,lab.title),controls,out,element('p','rl-note',lab.note));
-    const values=Object.fromEntries(lab.controls.map(c=>[c.key,c.value]));
+    const id=node.dataset.lab,values=normalizeLabValues(lab.controls,read(id,{}));
     const cells=lab.run(values).map(([label,value])=>{
       const row=element('div','rl-result'),dd=element('dd',null,value);
       row.append(element('dt',null,label),dd);out.append(row);return dd;
@@ -98,7 +99,7 @@ export function mountLabs(root=document){
     const sync=()=>lab.run(values).forEach(([,value],i)=>{if(cells[i].textContent!==value)cells[i].textContent=value});
     for(const c of lab.controls){
       const label=element('label','rl-control'),header=element('span','rl-control-title'),input=element(c.options?'select':'input');
-      const current=element('span','rl-value',c.options?'':fmt(c.value));
+      const current=element('span','rl-value',c.options?'':fmt(values[c.key]));
       current.setAttribute('aria-hidden','true');
       header.append(element('span',null,c.label),current);
       label.append(header);
@@ -107,9 +108,9 @@ export function mountLabs(root=document){
       }else{
         input.type='range';input.min=c.min;input.max=c.max;input.step=c.step;
       }
-      input.value=c.value;label.append(input);
-      if(!c.options)input.setAttribute('aria-valuetext',fmt(c.value));
-      const change=()=>{values[c.key]=c.options?input.value:Number(input.value);if(!c.options){current.textContent=fmt(values[c.key]);input.setAttribute('aria-valuetext',current.textContent)}sync()};
+      input.value=values[c.key];label.append(input);
+      if(!c.options)input.setAttribute('aria-valuetext',fmt(values[c.key]));
+      const change=()=>{values[c.key]=c.options?input.value:Number(input.value);if(!c.options){current.textContent=fmt(values[c.key]);input.setAttribute('aria-valuetext',current.textContent)}write(id,values);sync()};
       input.addEventListener(c.options?'change':'input',change);
       controls.append(label);
     }
