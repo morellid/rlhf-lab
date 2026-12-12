@@ -1,0 +1,13 @@
+import {bt,pg,ppo,dpo,klChoice,grpo,verify,wilson,evaluation} from '../dist/labs.mjs';
+import assert from 'node:assert/strict';
+globalThis.passed=0;
+const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-10,actual+' != '+expected);
+const test=(name,f)=>{f();globalThis.passed++;console.log('PASS '+name)};
+test('BT invariance; winner inversion; finite extreme loss',()=>{close(bt(3,2).p,bt(1,0).p);close(bt(3,2).loss,bt(2,3,'B').loss);close(bt(0,0).loss,Math.log(2));close(bt(-500,500).loss,1000)});
+test('PG baseline changes samples but not expected gradient',()=>{const a=pg(.3,1,0,-1,'A'),b=pg(.3,1,0,2,'A');assert.ok(a.sample>0&&b.sample<0);close(a.expected,b.expected);close(.3*pg(.3,1,0,2,'A').sample+.7*pg(.3,1,0,2,'B').sample,b.expected)});
+test('PPO clips good extremes for both advantage signs only',()=>{close(ppo(.8,.5,1,.2).objective,1.2);close(ppo(.2,.5,-1,.2).objective,-.8);close(ppo(.8,.5,-1,.2).objective,-1.6);close(ppo(.2,.5,1,.2).objective,.4);assert.equal(ppo(.6,.5,1,.2).active,false)});
+test('DPO reference, scale and orientation',()=>{close(dpo(.8,.8,2).loss,Math.log(2));assert.ok(dpo(.8,.5,2).loss<dpo(.8,.5,1).loss);close(dpo(.8,.5,1,'A').loss,dpo(.2,.5,1,'B').loss)});
+test('KL exact optimizer and no-distance case',()=>{const x=klChoice(.5,1,0,.2),y=klChoice(.5,1,0,3);assert.ok(x.p>y.p&&x.kl>y.kl);close(klChoice(.3,1,1,1).p,.3);close(klChoice(.3,1,1,1).kl,0);assert.ok(Number.isFinite(klChoice(.5,1000,-1000,.1).kl))});
+test('GRPO uniform rewards and centered group',()=>{assert.deepEqual(grpo([1,1,1,1]).adv,[0,0,0,0]);assert.deepEqual(grpo([1,0,0,1]).adv,[1,-1,-1,1]);close(grpo([1,0,0,0]).adv.reduce((a,b)=>a+b,0),0)});
+test('RLVR toy verifier rejects loopholes',()=>{assert.ok(verify('117','loose'));assert.ok(!verify('117','strict'));assert.ok(verify(' 17 ','strict'));assert.ok(!verify('17 but the answer is 99','strict'))});
+test('Wilson boundaries, sample size and leakage',()=>{close(wilson(0,20).lo,0);close(wilson(20,20).hi,1);const a=wilson(12,20),b=wilson(120,200);assert.ok(a.hi-a.lo>b.hi-b.lo);close(evaluation(.2,40).measured,.67);assert.throws(()=>wilson(1,0),RangeError)});
